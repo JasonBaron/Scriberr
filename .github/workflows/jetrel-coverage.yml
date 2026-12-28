@@ -1,11 +1,13 @@
 name: "JeTreL coverage"
+# jetrel-cloud-v13
 on:
   push:
-    branches:
-      - "main"
-      - "jetrel/coverage-v5-51211fdfac37"
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
 permissions:
-  contents: "read"
+  contents: read
 jobs:
   go0:
     runs-on: "ubuntu-latest"
@@ -45,4 +47,74 @@ jobs:
           name: "jetrel-coverage-go0"
           path: "./coverage.out"
           if-no-files-found: "error"
+          retention-days: 14
+
+  jetrel_cloud:
+    name: JeTreL Cloud gate
+    needs: go0
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'jetrel/coverage-v5-51211fdfac37') ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: jetrel-coverage-go0
+          path: .jetrel-ci
+      - name: Validate coverage paths
+        shell: bash
+        run: |
+          set -eu
+          test -s .jetrel-ci/coverage.out
+          if [[ -f .jetrel-ci/coverage.xml ]]; then
+            sed -i "s|<source>/src|<source>$GITHUB_WORKSPACE|g" .jetrel-ci/coverage.xml
+          fi
+          if [[ -f .jetrel-ci/lcov.info ]]; then
+            python3 - <<'END'
+          from pathlib import Path
+          p=Path('.jetrel-ci/lcov.info')
+          rows=p.read_text().splitlines()
+          for i,row in enumerate(rows):
+              if not row.startswith('SF:'):continue
+              f=Path(row[3:].removeprefix('/src/'))
+              if f.is_absolute() or '..' in f.parts or f.suffix!='.rs':raise SystemExit('Unexpected Rust path')
+              if not f.is_file():
+                  matches=[x for x in Path('.').rglob(f.name) if x.parts[-len(f.parts):]==f.parts]
+                  if len(matches)!=1:raise SystemExit('Unresolved Rust file '+str(f))
+                  f=matches[0]
+              rows[i]='SF:'+str(f)
+          p.write_text(chr(10).join(rows)+chr(10))
+          END
+          fi
+      - name: Analyze and wait for the Cloud gate
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602
+        env:
+          SONAR_TOKEN: ${{ secrets.JETREL_SONAR_CLOUD }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.projectKey=JasonBaron_Scriberr
+            -Dsonar.organization=jasonbaron
+            -Dsonar.sources=.
+            -Dsonar.exclusions=.jetrel-ci/**,**/vendor/**,**/node_modules/**,**/dist/**,**/build/**
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
+            -Dsonar.rust.clippy.enabled=false
+            -Dsonar.go.coverage.reportPaths=.jetrel-ci/coverage.out
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
+      - name: Save analysis identity
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jetrel-cloud-task
+          path: .scannerwork/report-task.txt
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
