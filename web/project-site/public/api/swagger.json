@@ -1691,6 +1691,112 @@
                 }
             }
         },
+        "/api/v1/summaries/run": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Queued, running and finished counts for background summaries, with the most recent results",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Summary run progress",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.SummaryRunStatus"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Queue summaries for recordings selected by IDs, tag, missing summary, or all. Runs one at a time in the background; poll GET /api/v1/summaries/run.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Summarize existing recordings",
+                "parameters": [
+                    {
+                        "description": "Selection",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.SummaryRunRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/api.SummaryRunResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Drops every queued summary. The one being written finishes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Cancel queued summaries",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/summaries/settings": {
             "get": {
                 "security": [
@@ -1954,6 +2060,175 @@
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Disabled templates are kept but never run automatically and are hidden from the Summarize dialog. The default template cannot be disabled.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Change a template's model or on/off state",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to change",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.PatchTemplateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.SummaryTemplate"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/summaries/{id}/enabled": {
+            "put": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Same as PATCH /api/v1/summaries/{id} with only \"enabled\".",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Enable or disable a template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Enabled",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.PatchTemplateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.SummaryTemplate"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/summaries/{id}/reset": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Restores the shipped name, description, prompt, auto tags and speaker setting. Model, Reasoning, Enabled and Default are kept.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summaries"
+                ],
+                "summary": "Reset a built-in template",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Template ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.SummaryTemplate"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/summarize": {
@@ -2001,6 +2276,46 @@
                             "type": "object",
                             "additionalProperties": {
                                 "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/tags": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "All tags in use, most used first",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "List tags",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/repository.TagCount"
                             }
                         }
                     },
@@ -2240,6 +2555,31 @@
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transcription/retry-failed": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Retry failed transcriptions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     }
                 }
@@ -2826,6 +3166,98 @@
                 }
             }
         },
+        "/api/v1/transcription/{id}/export": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Audio, metadata.json, transcript.json, summaries/*.md and the job log, in a folder named like the recording's folder",
+                "produces": [
+                    "application/zip"
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Export a recording as a zip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Transcription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transcription/{id}/file-info": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Format, codec, duration, embedded tags, dates, SHA-256 and duplicate recordings for a job's audio file",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Get file metadata",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Transcription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.FileInfoResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/transcription/{id}/kill": {
             "post": {
                 "security": [
@@ -3049,6 +3481,87 @@
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transcription/{id}/pipeline-status": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the latest fine-grained pipeline status for a transcription job",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Get transcription pipeline status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Job ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transcription/{id}/retry": {
+            "post": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Retry a failed transcription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Job ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     }
                 }
@@ -3311,6 +3824,55 @@
                 }
             }
         },
+        "/api/v1/transcription/{id}/summaries": {
+            "get": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get all saved summaries for the given transcription, newest first",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "summarize"
+                ],
+                "summary": "List summaries for transcription",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Transcription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/api.SummaryListItem"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/transcription/{id}/summary": {
             "get": {
                 "security": [
@@ -3365,6 +3927,74 @@
                     },
                     "500": {
                         "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transcription/{id}/tags": {
+            "put": {
+                "security": [
+                    {
+                        "ApiKeyAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Replace a recording's tags. Edited tags are no longer overwritten by summaries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "transcription"
+                ],
+                "summary": "Update tags",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Transcription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Tags",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.UpdateTagsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -3550,6 +4180,16 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/transcription/{id}/voices": {
+            "get": {
+                "responses": {}
+            }
+        },
+        "/api/v1/transcription/{id}/voices/scan": {
+            "post": {
+                "responses": {}
             }
         },
         "/api/v1/user/default-profile": {
@@ -3749,6 +4389,37 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/voices": {
+            "get": {
+                "responses": {}
+            }
+        },
+        "/api/v1/voices/match": {
+            "post": {
+                "responses": {}
+            }
+        },
+        "/api/v1/voices/scan": {
+            "post": {
+                "responses": {}
+            },
+            "delete": {
+                "responses": {}
+            }
+        },
+        "/api/v1/voices/settings": {
+            "post": {
+                "responses": {}
+            }
+        },
+        "/api/v1/voices/{id}": {
+            "delete": {
+                "responses": {}
+            },
+            "patch": {
+                "responses": {}
             }
         },
         "/health": {
@@ -4074,6 +4745,57 @@
                 }
             }
         },
+        "api.FileInfoResponse": {
+            "type": "object",
+            "properties": {
+                "duplicates": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.DuplicateRef"
+                    }
+                },
+                "file_exists": {
+                    "type": "boolean"
+                },
+                "hash_of": {
+                    "description": "\"upload\" or \"stored file\"",
+                    "type": "string"
+                },
+                "job_id": {
+                    "type": "string"
+                },
+                "media": {
+                    "$ref": "#/definitions/mediainfo.Info"
+                },
+                "original_filename": {
+                    "type": "string"
+                },
+                "probe_error": {
+                    "type": "string"
+                },
+                "recorded_at": {
+                    "type": "string"
+                },
+                "recorded_at_source": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "stored_filename": {
+                    "type": "string"
+                },
+                "stored_size": {
+                    "type": "integer"
+                },
+                "uploaded_at": {
+                    "type": "string"
+                },
+                "uploaded_size": {
+                    "type": "integer"
+                }
+            }
+        },
         "api.LLMConfigRequest": {
             "type": "object",
             "required": [
@@ -4211,6 +4933,17 @@
                 }
             }
         },
+        "api.PatchTemplateRequest": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "model": {
+                    "type": "string"
+                }
+            }
+        },
         "api.RefreshTokenResponse": {
             "type": "object",
             "properties": {
@@ -4287,6 +5020,13 @@
                 },
                 "original_speaker": {
                     "type": "string"
+                },
+                "score": {
+                    "type": "number"
+                },
+                "source": {
+                    "description": "\"voice\" when named by voice match",
+                    "type": "string"
                 }
             }
         },
@@ -4301,6 +5041,10 @@
                     "items": {
                         "$ref": "#/definitions/api.SpeakerMappingRequest"
                     }
+                },
+                "resummarize": {
+                    "description": "Resummarize reruns this recording's summaries when the names changed,\nso they use the new names.",
+                    "type": "boolean"
                 }
             }
         },
@@ -4326,23 +5070,253 @@
                 }
             }
         },
+        "api.SummaryListItem": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                },
+                "template_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.SummaryRunItem": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "job_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "done, skipped, failed",
+                    "type": "string"
+                },
+                "template": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.SummaryRunRequest": {
+            "type": "object",
+            "properties": {
+                "all": {
+                    "type": "boolean"
+                },
+                "dry_run": {
+                    "description": "DryRun returns the matching recordings without queuing anything.",
+                    "type": "boolean"
+                },
+                "force": {
+                    "description": "Force re-runs a template on recordings it has already summarized.",
+                    "type": "boolean"
+                },
+                "include_edited": {
+                    "description": "IncludeEdited lets a retag replace tags edited by hand.",
+                    "type": "boolean"
+                },
+                "include_tag_templates": {
+                    "description": "IncludeTagTemplates also runs templates linked to each recording's\ntags (default true).",
+                    "type": "boolean"
+                },
+                "job_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "missing_only": {
+                    "type": "boolean"
+                },
+                "retag": {
+                    "description": "Retag reruns only the title, brief and tags step on each recording's\nexisting summary, with the default template's model. missing_only\ndoes not apply.",
+                    "type": "boolean"
+                },
+                "tag": {
+                    "type": "string"
+                },
+                "template_id": {
+                    "description": "TemplateID is the template to run; empty means the default template.",
+                    "type": "string"
+                }
+            }
+        },
+        "api.SummaryRunResponse": {
+            "type": "object",
+            "properties": {
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "job_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "matched": {
+                    "type": "integer"
+                },
+                "queued": {
+                    "type": "integer"
+                },
+                "skipped_edited": {
+                    "description": "SkippedEdited counts recordings a retag left out because their tags\nwere edited by hand (set include_edited to include them).",
+                    "type": "integer"
+                },
+                "template": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.SummaryRunStatus": {
+            "type": "object",
+            "properties": {
+                "current": {
+                    "$ref": "#/definitions/api.summaryTask"
+                },
+                "done": {
+                    "type": "integer"
+                },
+                "failed": {
+                    "type": "integer"
+                },
+                "queued": {
+                    "type": "integer"
+                },
+                "recent": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.SummaryRunItem"
+                    }
+                },
+                "running": {
+                    "type": "boolean"
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "started_at": {
+                    "type": "string"
+                }
+            }
+        },
         "api.SummarySettingsRequest": {
             "type": "object",
-            "required": [
-                "default_model"
-            ],
             "properties": {
+                "auto_summarize": {
+                    "type": "boolean"
+                },
                 "default_model": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
+                },
+                "owner_name": {
+                    "type": "string"
+                },
+                "redact_pii": {
+                    "type": "boolean"
+                },
+                "tag_keywords": {
+                    "description": "TagKeywords is how many free-form keywords go next to the type and\ntopics, 0 to 5.",
+                    "type": "integer"
+                },
+                "tag_name_hints": {
+                    "type": "string"
+                },
+                "tag_strict": {
+                    "type": "boolean"
+                },
+                "tag_synonyms": {
+                    "type": "string"
+                },
+                "tag_title_prefixes": {
+                    "type": "string"
+                },
+                "tag_topics": {
+                    "type": "string"
+                },
+                "tag_types": {
+                    "type": "string"
                 }
             }
         },
         "api.SummarySettingsResponse": {
             "type": "object",
             "properties": {
+                "auto_summarize": {
+                    "type": "boolean"
+                },
                 "default_model": {
                     "type": "string"
+                },
+                "default_tag_name_hints": {
+                    "type": "string"
+                },
+                "default_tag_synonyms": {
+                    "type": "string"
+                },
+                "default_tag_title_prefixes": {
+                    "type": "string"
+                },
+                "default_tag_topics": {
+                    "type": "string"
+                },
+                "default_tag_types": {
+                    "description": "Built-in defaults, for a reset button.",
+                    "type": "string"
+                },
+                "owner_name": {
+                    "type": "string"
+                },
+                "redact_pii": {
+                    "type": "boolean"
+                },
+                "tag_keywords": {
+                    "type": "integer"
+                },
+                "tag_name_hints": {
+                    "type": "string"
+                },
+                "tag_strict": {
+                    "type": "boolean"
+                },
+                "tag_synonyms": {
+                    "type": "string"
+                },
+                "tag_title_prefixes": {
+                    "type": "string"
+                },
+                "tag_topics": {
+                    "type": "string"
+                },
+                "tag_types": {
+                    "description": "Effective lists: the saved text, or the built-in default.",
+                    "type": "string"
+                },
+                "topic_count": {
+                    "type": "integer"
+                },
+                "type_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -4354,10 +5328,22 @@
                 "prompt"
             ],
             "properties": {
+                "auto_tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "description": {
                     "type": "string"
                 },
+                "enabled": {
+                    "type": "boolean"
+                },
                 "include_speaker_info": {
+                    "type": "boolean"
+                },
+                "is_default": {
                     "type": "boolean"
                 },
                 "model": {
@@ -4371,6 +5357,20 @@
                 "prompt": {
                     "type": "string",
                     "minLength": 1
+                },
+                "reasoning": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "api.UpdateTagsRequest": {
+            "type": "object",
+            "properties": {
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -4411,6 +5411,73 @@
                     "type": "string"
                 },
                 "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "api.summaryTask": {
+            "type": "object",
+            "properties": {
+                "job_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "retag": {
+                    "description": "Retag reruns only the title, brief and tags step on the recording's\nexisting summary; no new summary is written.",
+                    "type": "boolean"
+                },
+                "template_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "mediainfo.Info": {
+            "type": "object",
+            "properties": {
+                "bit_rate": {
+                    "type": "integer"
+                },
+                "channel_layout": {
+                    "type": "string"
+                },
+                "channels": {
+                    "type": "integer"
+                },
+                "codec": {
+                    "type": "string"
+                },
+                "duration_seconds": {
+                    "type": "number"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "format_name": {
+                    "type": "string"
+                },
+                "sample_rate": {
+                    "type": "integer"
+                },
+                "tags": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "models.DuplicateRef": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "title": {
                     "type": "string"
                 }
             }
@@ -4532,6 +5599,29 @@
                 }
             }
         },
+        "models.PipelineStage": {
+            "type": "string",
+            "enum": [
+                "queued",
+                "preprocessing",
+                "transcribing",
+                "diarizing",
+                "merging",
+                "persisting",
+                "completed",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "StageQueued",
+                "StagePreprocessing",
+                "StageTranscribing",
+                "StageDiarizing",
+                "StageMerging",
+                "StagePersisting",
+                "StageCompleted",
+                "StageFailed"
+            ]
+        },
         "models.Summary": {
             "type": "object",
             "properties": {
@@ -4569,16 +5659,39 @@
         "models.SummaryTemplate": {
             "type": "object",
             "properties": {
+                "auto_tags": {
+                    "description": "AutoTags runs this template automatically on recordings that have any\nof these tags (after the default summary has tagged them).",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "builtin_key": {
+                    "description": "BuiltinKey links a template to one shipped with Scriberr, so it can\nbe reset to the shipped version. Empty for templates made by hand.",
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
+                "customized": {
+                    "description": "Customized reports that a built-in template differs from the shipped\nversion. Computed, not stored.",
+                    "type": "boolean"
+                },
                 "description": {
                     "type": "string"
+                },
+                "enabled": {
+                    "description": "Enabled templates run automatically and appear in the Summarize\ndialog. Disabled ones are kept but never run on their own.",
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
                 },
                 "include_speaker_info": {
+                    "type": "boolean"
+                },
+                "is_default": {
+                    "description": "IsDefault marks the template preselected in the Summarize dialog. At\nmost one template is the default.",
                     "type": "boolean"
                 },
                 "model": {
@@ -4589,6 +5702,10 @@
                 },
                 "prompt": {
                     "type": "string"
+                },
+                "reasoning": {
+                    "description": "Reasoning lets reasoning models (qwen3, deepseek-r1) think before\nanswering. Off by default: summaries rarely need it and it is slower.",
+                    "type": "boolean"
                 },
                 "updated_at": {
                     "type": "string"
@@ -4613,8 +5730,30 @@
                 "diarization": {
                     "type": "boolean"
                 },
+                "duplicates": {
+                    "description": "set on upload responses only",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.DuplicateRef"
+                    }
+                },
                 "error_message": {
                     "type": "string"
+                },
+                "file_hash": {
+                    "description": "SHA-256 of the uploaded file",
+                    "type": "string"
+                },
+                "file_size": {
+                    "description": "bytes, as uploaded",
+                    "type": "integer"
+                },
+                "flags": {
+                    "description": "set by Scriberr, not counted as tags: sensitive, pii                      // shown and searchable; generated until edited by hand",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "id": {
                     "type": "string"
@@ -4646,6 +5785,10 @@
                 "multi_track_folder": {
                     "type": "string"
                 },
+                "original_filename": {
+                    "description": "name of the uploaded file",
+                    "type": "string"
+                },
                 "parameters": {
                     "description": "WhisperX parameters",
                     "allOf": [
@@ -4654,11 +5797,50 @@
                         }
                     ]
                 },
+                "recorded_at": {
+                    "description": "from file metadata or the file's modified time; nil if unknown",
+                    "type": "string"
+                },
+                "recorded_at_source": {
+                    "description": "metadata or file",
+                    "type": "string"
+                },
+                "source_url": {
+                    "description": "where the audio came from (YouTube link)",
+                    "type": "string"
+                },
                 "status": {
                     "$ref": "#/definitions/models.JobStatus"
                 },
+                "suggested_tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "suggested_title": {
+                    "type": "string"
+                },
                 "summary": {
                     "type": "string"
+                },
+                "summary_brief": {
+                    "description": "one-sentence summary for the list",
+                    "type": "string"
+                },
+                "summary_status": {
+                    "description": "automatic summary: queued, running, or empty",
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags_edited": {
+                    "description": "true once the user changed the tags",
+                    "type": "boolean"
                 },
                 "title": {
                     "type": "string"
@@ -4667,6 +5849,17 @@
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "voice_issues": {
+                    "description": "JSON list of speaker problems, or the scan error",
+                    "type": "string"
+                },
+                "voice_scanned_at": {
+                    "type": "string"
+                },
+                "voice_status": {
+                    "description": "voice scan: queued, running, done, none, failed",
                     "type": "string"
                 }
             }
@@ -4707,6 +5900,18 @@
                 },
                 "multi_track_timings": {
                     "description": "Multi-track specific timing data",
+                    "type": "string"
+                },
+                "pipeline_message": {
+                    "type": "string"
+                },
+                "pipeline_progress": {
+                    "type": "number"
+                },
+                "pipeline_stage": {
+                    "$ref": "#/definitions/models.PipelineStage"
+                },
+                "pipeline_updated_at": {
                     "type": "string"
                 },
                 "processing_duration": {
@@ -4942,6 +6147,17 @@
                 },
                 "verbose": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repository.TagCount": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "tag": {
+                    "type": "string"
                 }
             }
         },
