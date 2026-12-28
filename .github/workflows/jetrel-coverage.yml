@@ -21,12 +21,21 @@ jobs:
           go-version-file: "./go.mod"
           cache: false
       -
+        uses: "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38"
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      -
         name: "Install prerequisites"
-        run: "sudo apt-get update && sudo apt-get install -y ffmpeg pkg-config libsqlite3-dev"
+        run: "sudo apt-get update && sudo apt-get install -y ffmpeg pkg-config libsqlite3-dev libsndfile1-dev"
       -
         name: "Test and measure"
         working-directory: "."
         run: |
+          (cd web/frontend && npm ci && npm run build)
+          test -s web/frontend/dist/index.html
+          mkdir -p internal/web/dist
+          cp -R web/frontend/dist/. internal/web/dist/
           go mod download
           go test -count=1 -coverprofile=coverage.out ./...
           test $(wc -l < coverage.out) -gt 1
